@@ -1,42 +1,76 @@
 # 🐾 Clips — Mascote do PC
 
 <p align="center">
-  Um pequeno companheiro de desktop que acompanha o cursor, reage aos cliques e tira uma soneca quando o computador fica parado.
+  Um pequeno companheiro de desktop que reage aos cliques e tira uma soneca quando o computador fica parado.
 </p>
 
 <p align="center">
-  <img src="referencias-mascotes/gato-preto.png" alt="Mascote gato preto" width="90">
-  <img src="referencias-mascotes/cachorro-golden.png" alt="Mascote golden" width="90">
-  <img src="referencias-mascotes/panda.png" alt="Mascote panda" width="90">
-  <img src="referencias-mascotes/papagaio.png" alt="Mascote papagaio" width="90">
-  <img src="referencias-mascotes/yorkshire.png" alt="Mascote Yorkshire" width="90">
+  <img src="docs/clips.png" alt="Clippy, o clipe animado do Clips, sobre uma pasta azul" width="306">
 </p>
 
-O **Clips** é um mascote local feito em Python e PyQt5. Ele fica sobre as janelas, olha na direção do mouse, pode ser arrastado pela tela e oferece opções pela bandeja do sistema.
+O **Clips** é um mascote local feito em Python e PyQt5. Ele fica sobre as janelas, pode ser arrastado pela tela e oferece opções pela bandeja do sistema. Os personagens desenhados no programa acompanham o mouse com os olhos.
 
 > Projeto independente e offline: não lê teclas, não captura a tela e não usa a internet.
 
 ## ✨ Recursos
 
 - 🐱 Seis mascotes disponíveis: Clippy, Pretí, Marla, Mochi, Louro José e Zoe.
-- 🖱️ Acompanha o cursor e reage aos cliques.
+- 🖱️ Os personagens desenhados acompanham o cursor com os olhos; todos reagem aos cliques.
 - 😴 Entra em modo de descanso após 35 segundos sem movimento do mouse.
 - 🖐️ Pode ser arrastado para qualquer lugar da tela.
 - ⚙️ Salva o mascote escolhido para a próxima execução.
 - 🚀 Permite iniciar automaticamente com o computador.
-- 🐧 Funciona no Linux com X11/Xorg e no Windows.
+- 🐧 Executáveis para Debian/Ubuntu com X11/Xorg e Windows 10/11 de 64 bits.
 
-## 📋 Pré-requisitos
+## 📥 Download — versão 1.1
 
-- Python 3.9 ou mais recente — confira com `python3 --version` no Linux ou `py --version` no Windows.
-- Uma sessão gráfica X11/Xorg no Linux.
-- PyQt5, instalado pelos comandos abaixo.
+Os executáveis estão na mesma [release v1.1](https://github.com/leorv/mascotes-desktop/releases/tag/v1.1), com **Python e PyQt5 incluídos**. Não é necessário instalar essas dependências para usar o mascote.
 
-## 🚀 Instalação e execução
+| Sistema | Executável | Pacote com README e licença |
+| --- | --- | --- |
+| Windows 10/11 — 64 bits (x64) | [Baixar .exe](https://github.com/leorv/mascotes-desktop/releases/download/v1.1/clips-1.1-windows-x86_64.exe) | [Baixar .zip](https://github.com/leorv/mascotes-desktop/releases/download/v1.1/clips-1.1-windows-x86_64.zip) |
+| Debian 12+ / Ubuntu 22.04+ — 64 bits (amd64/x86_64) | [Baixar executável Linux](https://github.com/leorv/mascotes-desktop/releases/download/v1.1/clips-1.1-linux-x86_64) | [Baixar .tar.gz](https://github.com/leorv/mascotes-desktop/releases/download/v1.1/clips-1.1-linux-x86_64.tar.gz) |
+
+### Windows 10/11
+
+Baixe `clips-1.1-windows-x86_64.exe` e abra com dois cliques. Você também pode extrair o pacote `.zip` e abrir o executável que está dentro dele. O mascote abre sem uma janela de terminal.
+
+### Debian / Ubuntu
+
+O mascote exige uma sessão gráfica **X11/Xorg**; Wayland não é suportado. Na pasta do download, dê permissão de execução e abra o programa:
+
+```bash
+chmod +x clips-1.1-linux-x86_64
+./clips-1.1-linux-x86_64
+```
+
+No pacote `.tar.gz`, o executável já tem permissão de execução. Extraia o pacote antes de abrir o programa.
+
+### Preferências e inicialização automática
+
+Clique com o botão direito no mascote para trocar de personagem, espelhar, pausar ou escolher **Sair**. O menu também está disponível pelo ícone na bandeja do sistema.
+
+Mantenha o executável em uma pasta fixa antes de ativar **Iniciar com o computador**. Se mudar o arquivo de lugar, desative e ative novamente essa opção usando o executável no novo local.
+
+### Conferir a integridade do download
+
+No Linux, baixe [SHA256SUMS](https://github.com/leorv/mascotes-desktop/releases/download/v1.1/SHA256SUMS) na mesma pasta do executável ou do pacote e execute:
+
+```bash
+sha256sum --ignore-missing --check SHA256SUMS
+```
+
+No Windows, baixe [SHA256SUMS-windows.txt](https://github.com/leorv/mascotes-desktop/releases/download/v1.1/SHA256SUMS-windows.txt) e compare o hash listado para o `.exe` com a saída deste comando no PowerShell:
+
+```powershell
+Get-FileHash .\clips-1.1-windows-x86_64.exe -Algorithm SHA256
+```
+
+## 🚀 Executar pelo código-fonte
+
+Para desenvolver ou executar o script, use Python 3.9 ou mais recente e PyQt5. Baixe o código do repositório e abra um terminal na pasta do projeto.
 
 ### Linux
-
-O programa consulta a posição do cursor usando X11. Em uma sessão Wayland, entre em uma sessão **Xorg** ou **X11** antes de iniciar.
 
 No Ubuntu ou Debian, instale o Python, o suporte a ambientes virtuais e a biblioteca X11:
 
@@ -45,60 +79,30 @@ sudo apt update
 sudo apt install python3 python3-venv libx11-6
 ```
 
-Na pasta do projeto, crie e ative um ambiente virtual:
+Crie o ambiente, instale a dependência e execute em uma sessão X11/Xorg:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install PyQt5
-```
-
-Inicie o mascote:
-
-```bash
 python mascote.py
 ```
 
-Para encerrar, clique com o botão direito no mascote e escolha **Sair**, ou pressione `Ctrl+C` no terminal.
-
-> Em outras distribuições, instale os pacotes equivalentes a Python 3, `venv`, `pip` e à biblioteca X11 pelo gerenciador de pacotes da distribuição.
+Em outras distribuições, instale os pacotes equivalentes pelo gerenciador de pacotes da distribuição.
 
 ### Windows
 
-1. Instale o Python pelo [site oficial](https://www.python.org/downloads/windows/). Durante a instalação, marque **Add Python to PATH**.
-2. Abra o PowerShell na pasta do projeto.
-3. Crie e ative um ambiente virtual:
+Instale o Python pelo [site oficial](https://www.python.org/downloads/windows/) e execute no PowerShell, na pasta do projeto:
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install PyQt5
+.\.venv\Scripts\python.exe mascote.py
 ```
 
-4. Instale o PyQt5:
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip install PyQt5
-```
-
-5. Inicie o mascote:
-
-```powershell
-python mascote.py
-```
-
-Se o PowerShell bloquear a ativação do ambiente virtual, execute uma vez:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-Depois, repita o comando de ativação. Para executar sem manter uma janela do terminal aberta, use:
-
-```powershell
-pythonw mascote.py
-```
+Para abrir sem manter o terminal, use `.\.venv\Scripts\pythonw.exe mascote.py`.
 
 ## 🎮 Controles
 
@@ -108,6 +112,7 @@ pythonw mascote.py
 | Botão direito | Abre o menu de opções |
 | Trocar bichinho | Escolhe outro mascote e salva a preferência |
 | Mostrar / esconder | Alterna a visibilidade do personagem |
+| Espelhar mascote | Vira o personagem para o outro lado; a escolha vale para todos e fica salva |
 | Pausar reações | Mantém o mascote parado |
 | Iniciar com o computador | Configura ou remove a inicialização automática |
 | Ícone na bandeja do sistema | Mostra o mascote novamente depois de escondê-lo |
@@ -124,7 +129,38 @@ pythonw mascote.py
 | Louro José | [`papagaio.png`](referencias-mascotes/papagaio.png) |
 | Zoe | [`yorkshire.png`](referencias-mascotes/yorkshire.png) |
 
-As imagens em `referencias-mascotes/` são referências visuais usadas na criação dos desenhos. O programa não precisa carregá-las para funcionar.
+## 📦 Gerar os executáveis
+
+Os scripts de build incluem a licença, executam testes de renderização dos seis mascotes e validam o executável empacotado. Os arquivos são gerados em `dist/`.
+
+### Linux — com Docker
+
+Com Docker instalado, execute na pasta do projeto:
+
+```bash
+bash scripts/build-linux.sh
+```
+
+O build usa Ubuntu 22.04 e gera o executável, o pacote `.tar.gz` e `SHA256SUMS`. As versões de PyQt5 e PyInstaller estão em [`requirements-build.txt`](requirements-build.txt).
+
+### Windows — com Python 3.11 de 64 bits
+
+No Windows, abra o PowerShell na pasta do projeto e execute:
+
+```powershell
+py -3.11 -m venv .venv
+Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
+.\scripts\build-windows.ps1
+```
+
+O script instala as dependências de [`requirements-build-windows.txt`](requirements-build-windows.txt) e gera o `.exe` sem console, o pacote `.zip` e `SHA256SUMS-windows.txt`.
+
+### Builds e validação no GitHub Actions
+
+O [workflow da release](.github/workflows/release.yml) gera os pacotes Linux e Windows a partir da mesma tag. O Linux é testado em Ubuntu 22.04, Debian 12 e Ubuntu 24.04. O Windows é testado no Windows Server 2022 do GitHub Actions.
+
+Os testes verificam os seis personagens em 36 combinações de pose e espelhamento, a renderização do executável, o ícone da bandeja e a configuração de inicialização automática.
 
 ## 🛠️ Solução de problemas
 
@@ -150,11 +186,7 @@ python -m pip install PyQt5
 
 ### Windows: o comando `python` não foi encontrado
 
-Reinstale o Python marcando **Add Python to PATH**, ou use o launcher do Windows:
-
-```powershell
-py mascote.py
-```
+Ao executar pelo código-fonte, use os comandos com `py` e `.\.venv\Scripts\python.exe` da seção de instalação. Para o executável `.exe` da release, Python não é necessário.
 
 ### O mascote parece não abrir
 
@@ -164,14 +196,15 @@ O programa pode já estar em execução. Verifique a bandeja do sistema antes de
 
 ```text
 .
-├── mascote.py
-├── referencias-mascotes/
-│   ├── cachorro-golden.png
-│   ├── gato-preto.png
-│   ├── panda.png
-│   ├── papagaio.png
-│   ├── prompts.md
-│   └── yorkshire.png
+├── .github/workflows/          # Builds e publicação no GitHub
+├── docs/clips.png              # Imagem de apresentação do README
+├── packaging/                  # Ambiente de build Linux e notas da release
+├── referencias-mascotes/       # Referências visuais dos personagens
+├── scripts/                    # Builds Linux/Windows e testes de renderização
+├── mascote.py                  # Aplicativo
+├── requirements-build.txt      # Dependências de build Linux
+├── requirements-build-windows.txt
+├── LICENSE
 └── README.md
 ```
 

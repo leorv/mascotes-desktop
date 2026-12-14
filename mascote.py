@@ -13,10 +13,12 @@ from pathlib import Path
 import sys
 import time
 from PyQt5.QtCore import Qt, QTimer, QPointF, QRectF, QLockFile, QStandardPaths, QSettings
-from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPen, QCursor, QIcon, QFont
-from PyQt5.QtWidgets import QApplication, QWidget, QMenu, QSystemTrayIcon, QActionGroup
+from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPen, QCursor, QIcon, QFont, QLinearGradient
+from PyQt5.QtWidgets import QApplication, QWidget, QMenu, QSystemTrayIcon, QActionGroup, QStyle
 
 BASE = Path(__file__).resolve().parent
+VERSION = '1.1'
+IS_FROZEN = getattr(sys, 'frozen', False)
 IS_WINDOWS = os.name == 'nt'
 if IS_WINDOWS:
     APPDATA = Path(os.environ.get('APPDATA', Path.home() / 'AppData/Roaming'))
@@ -24,14 +26,22 @@ if IS_WINDOWS:
     WINDOWS_PYTHON = Path(sys.executable).with_name('pythonw.exe')
     if not WINDOWS_PYTHON.exists():
         WINDOWS_PYTHON = Path(sys.executable)
-    STARTUP_TEXT = f'@start "" "{WINDOWS_PYTHON}" "{BASE / "mascote.py"}"\n'
+    STARTUP_TEXT = (f'@start "" "{sys.executable}"\n' if IS_FROZEN else
+                    f'@start "" "{WINDOWS_PYTHON}" "{BASE / "mascote.py"}"\n')
 else:
     AUTOSTART = Path.home() / '.config/autostart/mascote-clips.desktop'
+    # Desktop Entry Exec values have their own escaping rules, including %%.
+    def desktop_quote(value):
+        value = str(value).replace('\\', '\\\\\\\\').replace('"', '\\\\"')
+        return '"' + value.replace('`', '\\\\`').replace('$', '\\\\$').replace('%', '%%') + '"'
+
+    startup_args = [sys.executable] if IS_FROZEN else [sys.executable, BASE / 'mascote.py']
+    startup_exec = ' '.join(desktop_quote(arg) for arg in startup_args)
     STARTUP_TEXT = f'''[Desktop Entry]
 Type=Application
 Name=Clips — Mascote do PC
 Comment=Um clipe animado que acompanha o mouse
-Exec="{sys.executable}" "{BASE / 'mascote.py'}"
+Exec={startup_exec}
 Icon=face-smile
 Terminal=false
 Categories=Game;
@@ -114,14 +124,20 @@ class Pet(QWidget):
         self.t = 0
         self.message_until = time.monotonic() + 7
         self.settings = QSettings('MascoteDoPC', 'Mascotes')
+        self.mirrored = self.settings.value('espelhar_mascote', False, type=bool)
         self.character = self.settings.value('bichinho', 'gato-preto')
-        if self.character not in ('clippy', 'gato-preto', 'golden', 'panda', 'papagaio', 'yorkshire'):
+        characters = {
+            'clippy': 'Clippy', 'gato-preto': 'Pretí', 'golden': 'Marla',
+            'panda': 'Mochi', 'papagaio': 'Louro José', 'yorkshire': 'Zoe',
+        }
+        if self.character not in characters:
             self.character = 'gato-preto'
+            self.settings.setValue('bichinho', self.character)
         self.menu = QMenu()
         choices = self.menu.addMenu('Trocar bichinho')
         self.character_actions = QActionGroup(self)
         self.character_actions.setExclusive(True)
-        for key, label in [('clippy', 'Clippy'), ('gato-preto', 'Pretí'), ('golden', 'Marla'), ('panda', 'Mochi'), ('papagaio', 'Louro José'), ('yorkshire', 'Zoe')]:
+        for key, label in characters.items():
             action = choices.addAction(label)
             action.setCheckable(True)
             action.setData(key)
@@ -130,14 +146,24 @@ class Pet(QWidget):
         self.character_actions.triggered.connect(self.change_character)
         self.menu.addSeparator()
         self.menu.addAction('Mostrar / esconder', self.toggle_visible)
-        self.pause_action = self.menu.addAction('Pausar reações', self.toggle_pause)
+        self.mirror_action = self.menu.addAction('Espelhar mascote')
+        self.mirror_action.setCheckable(True)
+        self.mirror_action.setChecked(self.mirrored)
+        self.mirror_action.toggled.connect(self.toggle_mirror)
+        self.pause_action = self.menu.addAction('Pausar reações')
         self.pause_action.setCheckable(True)
-        self.start_action = self.menu.addAction('Iniciar com o computador', self.toggle_start)
+        self.pause_action.toggled.connect(self.toggle_pause)
+        self.start_action = self.menu.addAction('Iniciar com o computador')
         self.start_action.setCheckable(True)
         self.start_action.setChecked(AUTOSTART.is_file())
+        self.start_action.toggled.connect(self.toggle_start)
         self.menu.addSeparator()
         self.menu.addAction('Sair', QApplication.instance().quit)
-        self.tray = QSystemTrayIcon(QIcon.fromTheme('face-smile'), self)
+        icon = QIcon.fromTheme('face-smile')
+        if icon.isNull():
+            icon = self.style().standardIcon(QStyle.SP_FileIcon)
+        self.setWindowIcon(icon)
+        self.tray = QSystemTrayIcon(icon, self)
         self.tray.setToolTip('Clips — Mascote do PC')
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(lambda reason: self.toggle_visible() if reason == QSystemTrayIcon.Trigger else None)
@@ -150,12 +176,22 @@ class Pet(QWidget):
     def change_character(self, action):
         self.character = action.data()
         self.settings.setValue('bichinho', self.character)
+        self.message_until = time.monotonic() + 7
         self.update()
 
     def toggle_visible(self):
         self.setVisible(not self.isVisible())
+    def toggle_mirror(self, checked):
+        self.mirrored = checked
+        self.settings.setValue('espelhar_mascote', checked)
+        self.update()
     def toggle_pause(self, checked):
         self.paused = checked
+    def cursor_for_paint(self, internally_mirrored=False):
+        cursor = self.mapFromGlobal(QCursor.pos())
+        if self.mirrored != internally_mirrored:
+            return QPointF(self.width() - cursor.x(), cursor.y())
+        return cursor
     def toggle_start(self, checked):
         if checked:
             AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
@@ -231,7 +267,7 @@ class Pet(QWidget):
         p.setPen(outline)
         p.setBrush(QColor('#29292d'))
         p.drawEllipse(QRectF(24, 62, 123, 97))
-        cursor = self.mapFromGlobal(QCursor.pos())
+        cursor = self.cursor_for_paint()
         for ex in (58, 111):
             if self.sleeping or self.t % 4.7 < .12:
                 p.setPen(QPen(QColor('#e6b64f'), 3, Qt.SolidLine, Qt.RoundCap))
@@ -332,7 +368,7 @@ class Pet(QWidget):
         tuft.quadTo(89, 49, 80, 62)
         tuft.closeSubpath()
         p.drawPath(tuft)
-        cursor = self.mapFromGlobal(QCursor.pos())
+        cursor = self.cursor_for_paint()
         for ex in (63, 112):
             p.setPen(QPen(QColor('#ad7637'), 3, Qt.SolidLine, Qt.RoundCap))
             p.drawArc(QRectF(ex - 11, 73, 21, 12), 25 * 16, 135 * 16)
@@ -429,7 +465,7 @@ class Pet(QWidget):
         head.cubicTo(155, 139, 130, 155, 90, 156)
         head.cubicTo(49, 156, 22, 140, 26, 100)
         p.drawPath(head)
-        cursor = self.mapFromGlobal(QCursor.pos())
+        cursor = self.cursor_for_paint()
         for ex, angle in ((60, 24), (116, -24)):
             p.save()
             p.translate(ex, 105)
@@ -556,8 +592,8 @@ class Pet(QWidget):
             p.drawEllipse(QRectF(52, 65, 34, 38))
             p.drawArc(QRectF(56, 79, 26, 12), 180 * 16, 180 * 16)
         else:
-            cursor = self.mapFromGlobal(QCursor.pos())
-            dx, dy = self.width() - cursor.x() - ex, cursor.y() - ey
+            cursor = self.cursor_for_paint(internally_mirrored=True)
+            dx, dy = cursor.x() - ex, cursor.y() - ey
             distance = max(math.hypot(dx, dy), 1)
             p.setPen(Qt.NoPen)
             p.setBrush(QColor('#242124'))
@@ -713,7 +749,7 @@ class Pet(QWidget):
         p.setPen(QPen(QColor('#d99c60'), 2, Qt.SolidLine, Qt.RoundCap))
         for x in (48, 61, 109, 122):
             p.drawArc(QRectF(x - 8, 77, 20, 31), 35 * 16, 100 * 16)
-        cursor = self.mapFromGlobal(QCursor.pos())
+        cursor = self.cursor_for_paint()
         for ex in (61, 113):
             if self.sleeping or self.t % 4.7 < .12:
                 p.setPen(outline)
@@ -767,6 +803,10 @@ class Pet(QWidget):
         p.setBrush(QColor(0, 0, 0, 28))
         p.drawEllipse(QRectF(39, 220, 105, 9))
         p.translate(0, bounce)
+        p.save()
+        if self.mirrored:
+            p.translate(self.width(), 0)
+            p.scale(-1, 1)
         if self.character == 'gato-preto':
             self.paint_cat(p, happy)
         elif self.character == 'golden':
@@ -794,7 +834,7 @@ class Pet(QWidget):
             for color, width in [('#44445f', 14), ('#aaa9c7', 10), ('#d9daec', 4)]:
                 p.setPen(QPen(QColor(color), width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
                 p.drawPath(wire)
-            cursor = self.mapFromGlobal(QCursor.pos())
+            cursor = self.cursor_for_paint()
             blink = self.t % 4.7 < .12
             for ex, ey in [(61, 86), (111, 99)]:
                 p.setPen(QPen(QColor('#77778e'), 1.5))
@@ -814,6 +854,7 @@ class Pet(QWidget):
                     p.drawEllipse(QPointF(px - 3, py - 4), 3.5, 3.5)
                 p.setPen(QPen(QColor('#333344'), 4, Qt.SolidLine, Qt.RoundCap))
                 p.drawArc(QRectF(ex - 22, ey - 37 - (5 if happy else 0), 42, 20), 30 * 16, 130 * 16)
+        p.restore()
         p.setPen(QColor('#65617f'))
         p.setFont(QFont('Sans Serif', 13, QFont.Bold))
         if self.sleeping:
@@ -831,11 +872,16 @@ class Pet(QWidget):
         p.end()
 
 if __name__ == '__main__':
+    if '--version' in sys.argv:
+        print(f'Clips — Mascote do PC {VERSION}')
+        sys.exit(0)
     app = QApplication(sys.argv)
+    app.setApplicationVersion(VERSION)
     app.setQuitOnLastWindowClosed(False)
     lock_root = QStandardPaths.writableLocation(QStandardPaths.RuntimeLocation)
     if not lock_root:
         lock_root = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation) or str(BASE)
+    Path(lock_root).mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(Path(lock_root) / 'mascote-clips.lock'))
     if not lock.tryLock(100):
         sys.exit(0)
@@ -844,6 +890,6 @@ if __name__ == '__main__':
     pet = Pet(pointer)
     pet.show()
     if '--preview' in sys.argv:
-        QTimer.singleShot(300, lambda: pet.grab().save(str(BASE / 'preview.png')))
+        QTimer.singleShot(300, lambda: pet.grab().save(str(Path.cwd() / 'preview.png')))
         QTimer.singleShot(500, app.quit)
     sys.exit(app.exec_())
